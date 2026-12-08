@@ -12,3 +12,9 @@ local_work/
 *.zip
 *.exe
 *.log
+RESUME_LOCAL.md
+validation/
+qa_local/
+synthetic_release_*/
+*.bin
+*.tmp

@@ -102,6 +102,7 @@ class Review:
     def __init__(self,parent,app,raster=True):
         self.app=app;self.rows=[];self.raster=raster;self.students=[];self.rules={};self.hashes={};self.busy=False
         self.history=[];self.filter='전체';self.return_selection=();self.revision=0;self.saved_revision=None;self.output_folder='미선택'
+        if getattr(app,'project_output_folder',None):self.output_folder=app.project_output_folder
         if not hasattr(app,'page_reviews'):app.page_reviews=[]
         app.page_reviews.append(self)
         self.frame=ttk.Frame(parent);self.frame.pack(fill='both',expand=True)

@@ -89,7 +89,10 @@ with patch.object(socket,'socket',side_effect=RuntimeError('network forbidden'))
             data=make_pdf(*args,**kwargs);captured.append((args[1],data));return data
         with patch('app.make_pdf',side_effect=capture):a.preview()
         check('GUI preview uses generated first student code',captured and captured[0][0]==a.selected[0])
-        with fitz.open(stream=captured[0][1],filetype='pdf') as d:check('preview PDF contains exact generated code',d[0].get_text().strip()==a.selected[0])
+        # Preview includes separate class/page labels since 0.1.0; verify the
+        # exact code via its metadata rather than assuming it is the sole text.
+        from page_identity import read as read_page_identity
+        with fitz.open(stream=captured[0][1],filetype='pdf') as d:check('preview PDF contains exact generated code',read_page_identity(d[0])['student_code']==a.selected[0])
         check('GUI no unexpected errors',not error.called)
     root.destroy()
 check('original synthetic inputs unchanged',all(digest(p)==h for p,h in before.items()))

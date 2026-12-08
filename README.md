@@ -1,10 +1,14 @@
-# 무명호패 0.1.0
+# 무명호패 0.2.0
 
 Windows에서 로컬 PDF의 개인정보 영역을 잘라내거나 가리고, 학생코드·학급·페이지순번으로 답안 PDF를 정리하는 오프라인 도구입니다.
 
 ## 다운로드·실행
 
-[0.1.0 Windows 배포본](https://github.com/sukhavati44/Mhopae/releases/tag/v0.1.0)에서 `MHopae-0.1.0-windows-x64.zip`을 받으십시오. ZIP 전체를 풀고 `MHopae/MHopae.exe`를 실행합니다. `_internal` 폴더를 포함한 프로그램 폴더 전체를 함께 보관·복사해야 합니다. Python 설치나 PowerShell 스크립트 실행은 필요하지 않습니다.
+[0.2.0 Windows 배포본](https://github.com/sukhavati44/Mhopae/releases/tag/v0.2.0)에서 `MHopae-0.2.0-windows-x64.zip`을 받으십시오. ZIP 전체를 풀고 `MHopae/MHopae.exe`를 실행합니다. `_internal` 폴더를 포함한 프로그램 폴더 전체를 함께 보관·복사해야 합니다. Python 설치나 PowerShell 스크립트 실행은 필요하지 않습니다. 기존 배포 폴더와 별도로 풀어 사용하십시오.
+
+## 새 프로젝트·OCR 검수
+
+프로젝트 이름과 로컬 저장 루트를 지정하면 입력 보존·비식별 승인·최대 10파일 전달 묶음·Hydrogen/Sonnet 외부 판독 지시·JSON 회수·원본 픽셀 대조·교사 확정·로컬 실명 XLSX를 연결합니다. 모델 API를 호출하거나 자동 채점하지 않습니다. [사용 흐름](docs/OCR_GUIDE.md), [보완 기획](docs/OCR_UPGRADE_v0.2.md), [검증 범위](docs/TEST_REPORT_v0.2.md)를 참고하십시오.
 
 ## 주요 기능
 
@@ -24,12 +28,13 @@ Windows에서 로컬 PDF의 개인정보 영역을 잘라내거나 가리고, �
 
 ## 소스 실행·빌드
 
-Windows x64 / Python 3.12와 Tcl/Tk를 사용합니다.
+Windows x64 / Python 3.13과 Tcl/Tk를 사용합니다.
 
 ```powershell
 python -m pip install -r requirements.txt
 python source/app.py
 python scripts/release_smoke.py
+python -m unittest discover -s tests -v
 python -m PyInstaller --noconfirm --distpath dist --workpath build MHopae.spec
 python scripts/package_release.py
 ```

@@ -6,7 +6,11 @@ program=ROOT/'dist/MHopae';release=ROOT/'release';release.mkdir(exist_ok=True)
 assert (program/'MHopae.exe').is_file() and (program/'_internal').is_dir()
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 shutil.copyfile(ROOT/'사용설명서.txt',program/'사용설명서.txt')
-shutil.copytree(ROOT/'source',program/'source',ignore=shutil.ignore_patterns('__pycache__','*.pyc','vendor'),dirs_exist_ok=True)
+shutil.copyfile(ROOT/'README.md',program/'README.md')
+for section,pattern in [('docs','*.md'),('source','*.py')]:
+    for original in (ROOT/section).rglob(pattern):
+        target=program/section/original.relative_to(ROOT/section)
+        target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(original,target)
 shutil.copyfile(ROOT/'requirements.txt',program/'requirements.txt')
 shutil.copyfile(ROOT/'MHopae.spec',program/'MHopae.spec')
 licenses=program/'licenses';licenses.mkdir(exist_ok=True)
@@ -27,14 +31,20 @@ for file in (program/'_internal').rglob('*'):
 notice='Bundled runtime: CPython '+platform.python_version()+', Tcl/Tk, '+', '.join(n+' '+v for n,v in versions.items())+'.\nOriginal component notices are preserved in licenses/ and _internal/.\nApplication source for this exact build is in source/ and the linked repository commit.\nUpstream component license terms remain applicable.\n'
 (program/'THIRD_PARTY_NOTICES.txt').write_text(notice,encoding='utf-8')
 source_hashes={str(p.relative_to(ROOT)).replace('\\','/'):sha(p) for p in sorted((ROOT/'source').glob('*.py'))}
-manifest={'version':'0.1.0','commit':os.environ.get('GITHUB_SHA','local'),'python':platform.python_version(),'packages':versions,'source_sha256':source_hashes,'exe_sha256':sha(program/'MHopae.exe')}
+manifest={'version':'0.2.0','commit':os.environ.get('GITHUB_SHA','local'),'python':platform.python_version(),'packages':versions,'source_sha256':source_hashes,'exe_sha256':sha(program/'MHopae.exe')}
 (program/'build-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
-archive=release/'MHopae-0.1.0-windows-x64.zip'
+archive=release/'MHopae-0.2.0-windows-x64.zip'
 with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for file in sorted(program.rglob('*')):
         if file.is_file():
+            relative=file.relative_to(program)
+            assert relative.parts[0] in {'MHopae.exe','_internal','source','docs','licenses','사용설명서.txt','README.md','requirements.txt','MHopae.spec','THIRD_PARTY_NOTICES.txt','build-manifest.json'}, 'Unknown package root'
+            if relative.parts[0]=='source':assert len(relative.parts)==2 and file.suffix=='.py'
+            if relative.parts[0]=='docs':assert file.suffix=='.md'
             assert file.suffix.lower() not in ('.pdf','.xlsx','.mhopae')
             assert 'local_work' not in file.parts
+            assert not any(part in ('qa_local','responses','originals','roster','private_exports') for part in file.parts)
+            assert file.suffix.lower() not in ('.db','.sqlite','.sqlite3','.bin','.log','.tmp')
             z.write(file,'MHopae/'+file.relative_to(program).as_posix())
 with zipfile.ZipFile(archive) as z:
     assert z.testzip() is None

@@ -1,0 +1,40 @@
+name: Release MHopae 0.2.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mhopae-release-0.2.0
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Install pinned application dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Synthetic regression tests
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/release_smoke.py
+          python test_student_codes.py
+      - name: Build portable onedir
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build MHopae.spec
+      - name: Package and verify
+        run: python scripts/package_release.py
+      - name: Publish new version only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.2.0 --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'v0.2.0 already exists; refusing to replace it' }
+          gh release create v0.2.0 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title '무명호패 0.2.0' --notes-file docs/releases/v0.2.0.md --latest release/MHopae-0.2.0-windows-x64.zip release/SHA256SUMS.txt release/build-manifest.json
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

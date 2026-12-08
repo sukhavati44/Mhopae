@@ -28,7 +28,7 @@ class App(EditorUI):
             root.tk.call('::msgcat::mcset',locale,original,translated)
         root.protocol('WM_DELETE_WINDOW',self.close_app)
         self.configure_style()
-        root.title('무명호패 v0.1.0 — PDF 비식별화 도구')
+        root.title('무명호패 v0.2.0 — PDF 비식별화 · OCR 검수')
         root.geometry('1380x940')
         root.minsize(1080,760)
         self.pdf = self.roster = None
@@ -59,9 +59,10 @@ class App(EditorUI):
             self.buttons.append(widget)
             return widget
         header = ttk.Frame(root, padding=(12,8));header.pack(fill='x')
-        ttk.Label(header,text='무명호패 v0.1.0',font=('맑은 고딕',14,'bold')).pack(side='left')
+        ttk.Label(header,text='무명호패 v0.2.0',font=('맑은 고딕',14,'bold')).pack(side='left')
         ttk.Label(header,text='  PDF 비식별화 도구  |  오프라인',style='Muted.TLabel').pack(side='left')
         button(header,'reset','새 작업',self.reset).pack(side='right')
+        button(header,'project','프로젝트 · OCR 검수',self.open_project).pack(side='right',padx=8)
         button(header,'merge','학생별 PDF 병합',self.merge_dialog).pack(side='right',padx=8)
         files = ttk.Frame(root,padding=(12,0,12,6));files.pack(fill='x')
         button(files,'load_roster','명단 XLSX 열기',self.load_xlsx).pack(side='left',padx=(0,6))
@@ -193,6 +194,35 @@ class App(EditorUI):
         self.update_counts()
         self.file_drop=FileDrop(root,self.handle_drop)
         self.visual_guide=ButtonGuide(root,lambda:main_button(self))
+        self.current_project=None
+        self.project_output_folder=None
+        self.project_window=None
+        root.after(2000,self.autosave_project)
+
+    def open_project(self):
+        from ocr_ui import ProjectWindow
+        if self.project_window is not None and self.project_window.top.winfo_exists():
+            self.project_window.top.deiconify();self.project_window.top.lift();return
+        self.project_window=ProjectWindow(self)
+
+    def restore_project_work(self,project):
+        from project_session import restore
+        restore(self,project)
+
+    def save_project_work(self):
+        if self.current_project is not None:
+            from project_session import capture
+            capture(self,self.current_project)
+
+    def autosave_project(self):
+        try:
+            if self.current_project is not None and not self.busy:
+                from project_session import capture
+                capture(self,self.current_project)
+        except Exception as exc:
+            self.status.set('프로젝트 자동 저장 보류: '+str(exc))
+        finally:
+            if self.root.winfo_exists():self.root.after(2000,self.autosave_project)
 
     def configure_style(self):
         # Presentation only: keep the approved layout, commands and data flow.
@@ -664,7 +694,8 @@ class App(EditorUI):
             validate_ids(self.selected,self.count)
             if 0 not in self.reviewed or (self.count>1 and not any(n>0 for n in self.reviewed)):
                 raise ValueError('현재 절단·마스킹 규칙으로 첫 페이지와 다른 표본 페이지의 결과를 확인하십시오.')
-            folder=filedialog.askdirectory(title='입력과 분리된 로컬 출력 폴더 (동기화 폴더 금지)')
+            folder=self.project_output_folder or filedialog.askdirectory(title='입력과 분리된 로컬 출력 폴더 (동기화 폴더 금지)')
+            if folder and not Path(folder).is_dir():raise ValueError('프로젝트 출력 폴더가 없습니다. 경로를 다시 지정하십시오.')
             if not folder:return
             bundle = self.output_mode.get() == 'bundle'
             paths, collisions=plan_names(['비식별_묶음'] if bundle else self.selected,folder)
@@ -696,6 +727,12 @@ class App(EditorUI):
             self.notice('showinfo','저장 중','저장이 끝난 뒤 프로그램을 닫으십시오.');return
         for dialog in getattr(self,'batch_dialogs',[]):
             if dialog.top.winfo_exists() and not dialog.confirm_close():return
+        if self.current_project is not None:
+            try:
+                from project_session import capture
+                capture(self,self.current_project)
+            except Exception as exc:
+                self.notice('showerror','자동 저장 실패',str(exc));return
         self.root.destroy()
 
     def review_token(self):
@@ -728,6 +765,9 @@ class App(EditorUI):
         warning='현재 선택과 검수 상태를 비울까요?\n원본과 저장된 결과는 보존합니다.'
         if self.code_dirty:warning+='\n주의: 아직 저장하지 않은 신규 코드는 초기화됩니다.'
         if not self.notice('askyesno','새 작업 / 초기화',warning,parent=self.root):return
+        self.clear_project_work()
+
+    def clear_project_work(self):
         self.invalidate_previews()
         self.rules=PageRules(.18);self.cut=.18;self.mask_selection=None;self.drag_state=None
         self.exception_combo.configure(values=[]);self.exception_choice.set('')
