@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import fitz
 from openpyxl import Workbook
+from xlsx_output import student_number_text, center_data_cell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from roster_codes import read_students
 
@@ -348,10 +349,11 @@ class Project:
                 and latest['effective_text']==r['effective_text'] and latest['state']==r['state']
                 and r['state'] not in ('unreadable','missing','location_conflict'))
             link_state='미등록 보류' if not s else ('예상 항목 없음 보류' if not expected else '연결')
-            values=[r['anonymous_id'],s.get('class',''),s.get('number',''),s.get('name',''),r['item_id'],r['effective_text'],r['state'],'확정' if confirmed else '보류',link_state]
+            values=[r['anonymous_id'],s.get('class',''),student_number_text(s.get('number','')),s.get('name',''),r['item_id'],r['effective_text'],r['state'],'확정' if confirmed else '보류',link_state]
             ws.append(['']*len(values))
             for cell,value in zip(ws[ws.max_row],values):
                 cell.value=ILLEGAL_CHARACTERS_RE.sub('',str(value));cell.data_type='s';cell.number_format='@'
+                center_data_cell(cell)
         ws.freeze_panes='A2';ws.auto_filter.ref=ws.dimensions
         with path.open('xb') as f:
             book.save(f)

@@ -7,6 +7,7 @@ from copy import deepcopy
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 from core import validate_ids
+from xlsx_output import student_number_text, center_data_cell
 
 ALIASES = {'class': ('반', '학급'), 'number': ('번호', '출석번호'),
            'name': ('이름', '성명', '학생명'),
@@ -148,10 +149,11 @@ def save_code_table(students, path, forbidden_folders=()):
     # Keep the manager's existing import header; the GUI calls it 비식별코드.
     ws.append(['학급', '번호', '이름', '학생코드'])
     for row in students:
-        ws.append([row[k] for k in ('class','number','name','code')])
+        ws.append([row['class'], student_number_text(row['number']), row['name'], row['code']])
         for cell in ws[ws.max_row]:
             cell.data_type = 's'  # Never turn a name/code beginning with '=' into a formula.
             cell.number_format = '@'
+            center_data_cell(cell)
     for cell in ws[1]:
         cell.font = Font(bold=True, color='FFFFFF')
         cell.fill = PatternFill('solid', fgColor='31556F')
@@ -163,7 +165,7 @@ def save_code_table(students, path, forbidden_folders=()):
     check = load_workbook(io.BytesIO(data.getvalue()),read_only=True,data_only=False)
     try:
         actual=list(check.active.iter_rows(min_row=2,values_only=True))
-        expected=[tuple(r[k] or None for k in ('class','number','name','code')) for r in students]
+        expected=[(r['class'],student_number_text(r['number']),r['name'],r['code'] or None) for r in students]
         if actual != expected:
             raise RuntimeError('대조표 검증 실패: 저장하지 않았습니다.')
     finally:

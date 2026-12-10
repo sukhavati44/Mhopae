@@ -28,7 +28,7 @@ class App(EditorUI):
             root.tk.call('::msgcat::mcset',locale,original,translated)
         root.protocol('WM_DELETE_WINDOW',self.close_app)
         self.configure_style()
-        root.title('무명호패 v0.2.0 — PDF 비식별화 · OCR 검수')
+        root.title('무명호패 v0.2.1 — PDF 비식별화 · OCR 검수')
         root.geometry('1380x940')
         root.minsize(1080,760)
         self.pdf = self.roster = None
@@ -59,7 +59,7 @@ class App(EditorUI):
             self.buttons.append(widget)
             return widget
         header = ttk.Frame(root, padding=(12,8));header.pack(fill='x')
-        ttk.Label(header,text='무명호패 v0.2.0',font=('맑은 고딕',14,'bold')).pack(side='left')
+        ttk.Label(header,text='무명호패 v0.2.1',font=('맑은 고딕',14,'bold')).pack(side='left')
         ttk.Label(header,text='  PDF 비식별화 도구  |  오프라인',style='Muted.TLabel').pack(side='left')
         button(header,'reset','새 작업',self.reset).pack(side='right')
         button(header,'project','프로젝트 · OCR 검수',self.open_project).pack(side='right',padx=8)

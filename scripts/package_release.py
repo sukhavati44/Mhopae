@@ -31,9 +31,9 @@ for file in (program/'_internal').rglob('*'):
 notice='Bundled runtime: CPython '+platform.python_version()+', Tcl/Tk, '+', '.join(n+' '+v for n,v in versions.items())+'.\nOriginal component notices are preserved in licenses/ and _internal/.\nApplication source for this exact build is in source/ and the linked repository commit.\nUpstream component license terms remain applicable.\n'
 (program/'THIRD_PARTY_NOTICES.txt').write_text(notice,encoding='utf-8')
 source_hashes={str(p.relative_to(ROOT)).replace('\\','/'):sha(p) for p in sorted((ROOT/'source').glob('*.py'))}
-manifest={'version':'0.2.0','commit':os.environ.get('GITHUB_SHA','local'),'python':platform.python_version(),'packages':versions,'source_sha256':source_hashes,'exe_sha256':sha(program/'MHopae.exe')}
+manifest={'version':'0.2.1','commit':os.environ.get('GITHUB_SHA','local'),'python':platform.python_version(),'packages':versions,'source_sha256':source_hashes,'exe_sha256':sha(program/'MHopae.exe')}
 (program/'build-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
-archive=release/'MHopae-0.2.0-windows-x64.zip'
+archive=release/'MHopae-0.2.1-windows-x64.zip'
 with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for file in sorted(program.rglob('*')):
         if file.is_file():
